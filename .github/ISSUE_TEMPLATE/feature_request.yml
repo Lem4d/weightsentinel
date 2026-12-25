@@ -1,0 +1,23 @@
+name: Feature or detection rule
+description: Propose a new check, format, output or integration
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem
+      description: What attack or workflow is not covered today?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposal
+      description: Rule ID, format, sample header or template, expected verdict.
+    validations:
+      required: true
+  - type: dropdown
+    id: kind
+    attributes:
+      label: Kind
+      options: [New detection rule, New format/engine, Output format, Integration (CI, HF, Ollama), Performance, Documentation]

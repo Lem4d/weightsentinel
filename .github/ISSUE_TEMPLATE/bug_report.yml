@@ -1,0 +1,43 @@
+name: Bug report
+description: Something is wrong (crash, wrong verdict, false positive, bad output)
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Do not attach a malicious model file directly — a minimal reproducer
+        (header bytes, template excerpt, tiny synthetic pickle) is enough.
+        For a vulnerability in weightsentinel itself, use private reporting (SECURITY.md).
+  - type: input
+    id: version
+    attributes:
+      label: weightsentinel version
+      placeholder: "output of `weightsentinel --version`"
+    validations:
+      required: true
+  - type: dropdown
+    id: os
+    attributes:
+      label: Operating system
+      options: [Windows, Linux, macOS, Other]
+    validations:
+      required: true
+  - type: dropdown
+    id: command
+    attributes:
+      label: Command
+      options: [scan, repo, inventory, lock, verify, rules, library]
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: Expected vs actual, with the full command and output (redact tokens).
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: Reproducer
+      description: Format, rule ID, header/template excerpt or how to regenerate the fixture.

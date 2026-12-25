@@ -1,5 +1,10 @@
 # weightsentinel
 
+[![CI](https://github.com/FRTDev/weightsentinel/actions/workflows/ci.yml/badge.svg)](https://github.com/FRTDev/weightsentinel/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+[![Rust 1.88+](https://img.shields.io/badge/rust-1.88%2B-orange)](Cargo.toml)
+[![Version](https://img.shields.io/badge/version-0.1.0-informational)](CHANGELOG.md)
+
 **One binary. Zero Python. Never executes what it scans.**
 
 `weightsentinel` is a static security scanner and trust gate for open-weight AI models: GGUF, SafeTensors, pickle checkpoints, ZIP archives, configs and Jinja chat templates. It checks files by their bytes — not by their name — rates Hugging Face publishers, and pins every artifact in a lockfile so a later swap is caught.
@@ -56,13 +61,15 @@ Run `weightsentinel rules` for the full list. Main ones:
 
 ## Install
 
+Prebuilt archives (Linux x86_64, Windows x86_64, macOS arm64/x86_64) with `.sha256` checksums are attached to every [release](https://github.com/FRTDev/weightsentinel/releases).
+
 ```bash
 cargo install --git https://github.com/FRTDev/weightsentinel
 # or from a clone
 cargo build --release   # target/release/weightsentinel(.exe)
 ```
 
-No Python, no runtime dependency, one ~3.6 MB binary for Windows, Linux and macOS.
+No Python, no runtime dependency, one ~3.5 MB binary for Windows, Linux and macOS.
 
 ## Usage
 
@@ -184,7 +191,7 @@ All of these are good tools; weightsentinel's bet is the combination: one depend
 ## Tests and CI
 
 ```bash
-cargo test        # 40 tests: unit + end-to-end CLI
+cargo test        # 46 tests: 32 unit, 12 end-to-end CLI, 2 doctests
 cargo clippy --all-targets -- -D warnings
 cargo fmt --check
 ```
@@ -194,7 +201,12 @@ cargo fmt --check
 * [docs/DESIGN.md](docs/DESIGN.md) — architecture, verdict model, decisions
 * [docs/IDEAS.md](docs/IDEAS.md) — roadmap and community ideas
 * [docs/RULES.md](docs/RULES.md) — generated rule list (`weightsentinel rules`)
+* [CHANGELOG.md](CHANGELOG.md) — release history
+* [CONTRIBUTING.md](CONTRIBUTING.md) — how to add a detection rule and run the checks
+* [SECURITY.md](SECURITY.md) — reporting vulnerabilities in weightsentinel
+* [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md) — Contributor Covenant 2.1
+* Library API: `cargo doc --no-deps --open`
 
 ## License
 
-MIT
+MIT — see [LICENSE](LICENSE).

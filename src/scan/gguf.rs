@@ -487,4 +487,39 @@ mod tests {
         assert_eq!(rep.verdict, crate::verdict::Verdict::Malicious);
         assert!(rep.findings.iter().any(|f| f.rule == "TPL-002"));
     }
+
+    #[test]
+    fn truncated_prefix_is_incomplete_not_clean() {
+        let full = build(Some("{{ messages }}"), &[]);
+        for cut in [full.len() / 2, 40, full.len() - 1] {
+            let prefix = &full[..cut];
+            let mut c = Cursor::new(prefix.to_vec());
+            let rep = scan(
+                &mut c,
+                prefix.len() as u64,
+                full.len() as u64,
+                "remote.gguf",
+            );
+            assert_eq!(
+                rep.verdict,
+                crate::verdict::Verdict::Incomplete,
+                "cut={cut}: {:?}",
+                rep.findings
+            );
+        }
+    }
+
+    #[test]
+    fn full_prefix_matches_local_scan() {
+        let full = build(None, &[]);
+        let mut c = Cursor::new(full.clone());
+        let rep = scan(&mut c, full.len() as u64, full.len() as u64, "remote.gguf");
+        assert_eq!(
+            rep.verdict,
+            crate::verdict::Verdict::Clean,
+            "{:?}",
+            rep.findings
+        );
+        assert!(rep.findings.is_empty());
+    }
 }

@@ -118,5 +118,6 @@ Additive from 50 (see README table). Signals are emitted with their weight so th
 
 ## Testing
 
-* 30 unit tests: synthetic GGUF builder (clean, trailing MZ, template shell), SafeTensors builder (clean, overlap, trailing, metadata), pickle byte streams (proto 2 `posix.system`, proto 4 `STACK_GLOBAL nt.system`, benign dict, torch-like `collections.OrderedDict`, truncated), ZIP with malicious `data.pkl`, zip-slip, config `auto_map` / poisoned template list / ComfyUI eval node, reputation scoring, lock/verify tamper.
-* 10 end-to-end CLI tests running the compiled binary: exit codes 0/1/2/3, JSON and SARIF parsing, directory aggregation, lock → verify → tamper, `--accept-incomplete`, `rules`.
+* 32 unit tests: synthetic GGUF builder (clean, trailing MZ, template shell, truncated remote prefix, full prefix), SafeTensors builder (clean, overlap, trailing, metadata), pickle byte streams (proto 2 `posix.system`, proto 4 `STACK_GLOBAL nt.system`, benign dict, torch-like `collections.OrderedDict`, truncated), ZIP with malicious `data.pkl`, zip-slip, config `auto_map` / poisoned template list / ComfyUI eval node, reputation scoring, lock/verify tamper.
+* 12 end-to-end CLI tests running the compiled binary: exit codes 0/1/2/3, JSON and SARIF parsing, directory aggregation, lock → verify → tamper, `--accept-incomplete`, `rules`, ZIP checkpoint scan, and a proof that scanning a pickle that would write a marker file never creates it.
+* 2 doctests on the library entry points (`scan_path`, `scan_repo`).

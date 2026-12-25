@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Report a vulnerability in weightsentinel
+    url: https://github.com/FRTDev/weightsentinel/security/advisories/new
+    about: Private report for crashes, bypasses and parser DoS on crafted inputs.
+  - name: Questions and ideas
+    url: https://github.com/FRTDev/weightsentinel/discussions
+    about: Ask a question or discuss a detection idea before opening an issue.

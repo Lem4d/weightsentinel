@@ -195,3 +195,69 @@ fn path_is_printed_for_each_file() {
     let out = run(&["scan", f.to_str().unwrap(), "--no-color"]);
     assert!(String::from_utf8_lossy(&out.stdout).contains(Path::new("evil.pkl").to_str().unwrap()));
 }
+
+/// A pickle whose `__reduce__` would create a marker file if it were ever
+/// unpickled. Scanning it must report MALICIOUS *and* leave the marker absent.
+fn pickle_that_would_write_marker(marker: &Path) -> Vec<u8> {
+    let cmd = format!("echo pwned > \"{}\"", marker.display());
+    let cmd_bytes = cmd.as_bytes();
+    let mut p: Vec<u8> = vec![0x80, 0x02];
+    p.extend_from_slice(b"cposix\nsystem\n");
+    p.push(b'X');
+    p.extend_from_slice(&(cmd_bytes.len() as u32).to_le_bytes());
+    p.extend_from_slice(cmd_bytes);
+    p.extend_from_slice(&[0x85, 0x52, 0x2e]);
+    p
+}
+
+#[test]
+fn scanning_never_executes_the_pickle() {
+    let dir = tempfile::tempdir().unwrap();
+    let marker = dir.path().join("pwned-marker.txt");
+    let f = dir.path().join("bomb.pkl");
+    fs::write(&f, pickle_that_would_write_marker(&marker)).unwrap();
+
+    let out = run(&["scan", f.to_str().unwrap(), "--no-color"]);
+    assert_eq!(
+        out.status.code(),
+        Some(2),
+        "stdout: {}",
+        String::from_utf8_lossy(&out.stdout)
+    );
+    let s = String::from_utf8_lossy(&out.stdout);
+    assert!(s.contains("MALICIOUS"), "{s}");
+    assert!(s.contains("PKL-001"), "{s}");
+    assert!(
+        !marker.exists(),
+        "the scanner executed the pickle payload ({} exists)",
+        marker.display()
+    );
+}
+
+#[test]
+fn cli_scans_pytorch_zip_and_reports_inner_pickle() {
+    use std::io::Write;
+    let dir = tempfile::tempdir().unwrap();
+    let f = dir.path().join("model.pt");
+    {
+        let file = fs::File::create(&f).unwrap();
+        let mut zw = zip::ZipWriter::new(file);
+        let opts = zip::write::SimpleFileOptions::default();
+        zw.start_file("archive/data.pkl", opts).unwrap();
+        zw.write_all(&malicious_pickle()).unwrap();
+        zw.start_file("archive/version", opts).unwrap();
+        zw.write_all(b"3\n").unwrap();
+        zw.finish().unwrap();
+    }
+    let out = run(&["scan", f.to_str().unwrap(), "--no-color"]);
+    assert_eq!(
+        out.status.code(),
+        Some(2),
+        "stdout: {}",
+        String::from_utf8_lossy(&out.stdout)
+    );
+    let s = String::from_utf8_lossy(&out.stdout);
+    assert!(s.contains("MALICIOUS"), "{s}");
+    assert!(s.contains("PKL-001"), "{s}");
+    assert!(s.contains("archive/data.pkl"), "{s}");
+}

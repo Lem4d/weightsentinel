@@ -2,11 +2,11 @@
 name = "weightsentinel"
 version = "0.1.0"
 edition = "2024"
+rust-version = "1.88"
 description = "One-binary, fail-closed security scanner and trust gate for open-weight AI models"
 license = "MIT"
 readme = "README.md"
 repository = "https://github.com/FRTDev/weightsentinel"
-homepage = "https://github.com/FRTDev/weightsentinel"
 keywords = ["security", "gguf", "safetensors", "pickle", "huggingface"]
 categories = ["command-line-utilities", "development-tools"]
 
