@@ -50,7 +50,7 @@ jobs:
           Compress-Archive -Path "target/${{ matrix.target }}/release/weightsentinel.exe" -DestinationPath $archive
           $hash = (Get-FileHash $archive -Algorithm SHA256).Hash.ToLower()
           "$hash  $archive" | Set-Content "$archive.sha256"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: weightsentinel-${{ matrix.target }}
           path: |
