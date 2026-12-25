@@ -26,5 +26,5 @@ and the project adheres to [Semantic Versioning](https://semver.org/).
 - 46 tests: 32 unit, 12 end-to-end CLI, 2 doctests — including a proof that scanning a booby-trapped pickle never runs its payload.
 - CI workflow (Linux, Windows, macOS) and tagged release workflow producing signed-checksum archives.
 
-[Unreleased]: https://github.com/FRTDev/weightsentinel/compare/v0.1.0...HEAD
-[0.1.0]: https://github.com/FRTDev/weightsentinel/releases/tag/v0.1.0
+[Unreleased]: https://github.com/Lem4d/weightsentinel/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/Lem4d/weightsentinel/releases/tag/v0.1.0

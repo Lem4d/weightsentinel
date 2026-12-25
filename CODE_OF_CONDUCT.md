@@ -45,7 +45,7 @@ an individual is officially representing the community in public spaces.
 
 Instances of abusive, harassing, or otherwise unacceptable behavior may be
 reported to the project maintainers via a private GitHub report on
-<https://github.com/FRTDev/weightsentinel/security/advisories/new> or through
+<https://github.com/Lem4d/weightsentinel/security/advisories/new> or through
 GitHub's "Report abuse" flow. All complaints will be reviewed and investigated
 promptly and fairly.
 

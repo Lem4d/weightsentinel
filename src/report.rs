@@ -146,7 +146,7 @@ pub fn render_sarif(rep: &Report) -> String {
                 "driver": {
                     "name": rep.tool,
                     "version": rep.version,
-                    "informationUri": "https://github.com/FRTDev/weightsentinel",
+                    "informationUri": "https://github.com/Lem4d/weightsentinel",
                     "rules": rules
                 }
             },

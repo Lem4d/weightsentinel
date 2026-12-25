@@ -12,7 +12,7 @@ Thanks for helping make open-weight models safer to load. Bug reports, new detec
 ## Development setup
 
 ```bash
-git clone https://github.com/FRTDev/weightsentinel
+git clone https://github.com/Lem4d/weightsentinel
 cd weightsentinel
 cargo test
 cargo clippy --all-targets -- -D warnings

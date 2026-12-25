@@ -11,7 +11,7 @@
 Please **do not** open a public issue for a vulnerability in weightsentinel itself.
 
 Use GitHub's private vulnerability reporting: **Security → Report a vulnerability** on
-<https://github.com/FRTDev/weightsentinel/security/advisories/new>.
+<https://github.com/Lem4d/weightsentinel/security/advisories/new>.
 
 Include the version, the input file (or a minimal reproducer) and what happens. Because the tool parses hostile files on purpose, parser crashes, hangs and unbounded memory use on crafted inputs are in scope: they are denial-of-service bugs even though nothing is executed.
 

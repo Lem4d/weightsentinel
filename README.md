@@ -1,6 +1,6 @@
 # weightsentinel
 
-[![CI](https://github.com/FRTDev/weightsentinel/actions/workflows/ci.yml/badge.svg)](https://github.com/FRTDev/weightsentinel/actions/workflows/ci.yml)
+[![CI](https://github.com/Lem4d/weightsentinel/actions/workflows/ci.yml/badge.svg)](https://github.com/Lem4d/weightsentinel/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![Rust 1.88+](https://img.shields.io/badge/rust-1.88%2B-orange)](Cargo.toml)
 [![Version](https://img.shields.io/badge/version-0.1.0-informational)](CHANGELOG.md)
@@ -61,10 +61,10 @@ Run `weightsentinel rules` for the full list. Main ones:
 
 ## Install
 
-Prebuilt archives (Linux x86_64, Windows x86_64, macOS arm64/x86_64) with `.sha256` checksums are attached to every [release](https://github.com/FRTDev/weightsentinel/releases).
+Prebuilt archives (Linux x86_64, Windows x86_64, macOS arm64/x86_64) with `.sha256` checksums are attached to every [release](https://github.com/Lem4d/weightsentinel/releases).
 
 ```bash
-cargo install --git https://github.com/FRTDev/weightsentinel
+cargo install --git https://github.com/Lem4d/weightsentinel
 # or from a clone
 cargo build --release   # target/release/weightsentinel(.exe)
 ```
