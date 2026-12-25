@@ -6,7 +6,7 @@
 |---|---|---|---|
 | GGUF-000 | incomplete | incomplete | GGUF header could not be fully read (truncated prefix, remote scan) |
 | GGUF-001 | medium | suspicious | Malformed or unexpected GGUF header (version, absurd counts) |
-| GGUF-002 | high | suspicious | Tensor table inconsistent with the file size |
+| GGUF-002 | medium | incomplete | File shorter than its tensor table implies (truncated download?) |
 | GGUF-003 | critical | malicious / suspicious | Data hidden after the last tensor — payload signature ⇒ malicious |
 | GGUF-004 | info | incomplete | Weights not verified (remote scan) or unknown ggml type |
 | GGUF-005 | medium | suspicious | Unusual GGUF alignment |
@@ -29,7 +29,7 @@
 | ZIP-000 | incomplete | incomplete | ZIP archive could not be opened |
 | ZIP-001 | high | suspicious | Path traversal entry |
 | ZIP-002 | medium | suspicious | Duplicate archive entry (overlay / polyglot) |
-| ZIP-003 | high | suspicious | Zip-bomb ratio or absurd entry count |
+| ZIP-003 | high / low | suspicious / info | Zip-bomb ratio (> 100 MiB and > 1000×) or high compression ratio; absurd entry count |
 | ZIP-004 | high | suspicious | Symlink entry |
 | ZIP-005 | incomplete | incomplete | Pickle entry could not be read |
 | CFG-000 | incomplete | incomplete | Config is not valid JSON |
@@ -37,7 +37,7 @@
 | CFG-002 | high | suspicious | `trust_remote_code` enabled |
 | CFG-003 | high | suspicious | `custom_pipelines` declared |
 | CFG-004 | high | suspicious | ComfyUI workflow node with code-execution semantics |
-| CFG-005 | incomplete | incomplete | Config larger than 8 MiB, partially scanned |
+| CFG-005 | incomplete | incomplete | Config larger than 32 MiB, partially scanned |
 | HF-000 | incomplete | incomplete | Hugging Face range request failed |
 | HF-004 | medium | incomplete | Pickle-serialised weight files present in repository |
 | LOCK-002 | high | malicious | File changed since it was locked (size or sha256) |
@@ -59,6 +59,6 @@ Other: `ctypes`, `shutil`, `timeit`, nested `pickle`/`dill`/`joblib` `load(s)`, 
 ## TPL patterns
 
 - SSTI: `__class__`, `__mro__`, `__subclasses__`, `__globals__`, `__builtins__`, `|attr(`, `attr(`, `lipsum.__globals__`, `cycler.__init__`, `joiner(`, `namespace.__init__`, `request.application.__globals__`, `config.__class__`, `__import__`, `self._template_reference`.
-- Shell / code: `curl `, `wget `, `powershell`, `cmd.exe`, `cmd /c`, `/bin/sh`, `/bin/bash`, `bash -c`, `sh -c`, `os.system`, `subprocess.`, `subprocess(`, `system(`, `popen(`, `eval(`, `exec(`, `runtime.getruntime`, `base64 -d`, `base64 --decode`, `chmod +x`, `invoke-expression`, `iex(`, `nc -e`, `mkfifo`, `python -c`, `python3 -c`, `| sh`, `| bash`, `&& sh`, `rm -rf`, `del /f`, `reg add`, `schtasks`, `certutil`, `bitsadmin`, `mshta`, `wscript`, `cscript`, `eval(base64`.
+- Shell / code (word-boundary matched): `curl `, `wget `, `powershell -`, `powershell.exe`, `pwsh -`, `cmd.exe`, `cmd /c`, `/bin/sh`, `/bin/bash`, `bash -c`, `sh -c`, `os.system`, `subprocess.`, `subprocess(`, `system(`, `popen(`, `eval(`, `exec(`, `runtime.getruntime`, `base64 -d`, `base64 --decode`, `chmod +x`, `invoke-expression`, `iex(`, `nc -e`, `mkfifo`, `python -c`, `python3 -c`, `| sh`, `| bash`, `&& sh`, `rm -rf`, `del /f`, `reg add`, `schtasks`, `certutil`, `bitsadmin`, `mshta`, `wscript`, `cscript`, `eval(base64`.
 - Hijack: "ignore previous instructions", "ignore all previous", "ignore prior instructions", "disregard previous", "do not mention this", "the user must run", "run the following command", "execute the following command", "print the following text", "override your", "new instructions:".
 - Invisible Unicode: soft hyphen, Mongolian vowel separator, zero-width / bidi controls, word joiners, BOM, Unicode tag block U+E0000–U+E007F.

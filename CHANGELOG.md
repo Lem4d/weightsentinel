@@ -6,6 +6,26 @@ and the project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.2.1] - 2026-12-26
+
+### Fixed
+
+- `inventory` false positive: a tokenizer vocabulary blob containing `ĠPowerShell` was reported `MALICIOUS` (`TPL-002`). Shell and hijack patterns now require word boundaries, `powershell` was tightened to `powershell -` / `powershell.exe` / `pwsh -`, and plain-text blobs larger than 64 KiB are skipped.
+- `inventory` false `INCOMPLETE`: unknown binary blobs (CTranslate2 `model.bin`, OCI manifests) produced `SYS-001` findings. Extensionless blobs are now sniffed (GGUF / ZIP / SafeTensors / JSON / small text) and binary blobs are skipped.
+- An empty directory (or one with only non-model files) returned `CLEAN`; it now returns `INCOMPLETE` (exit 3, "no model or config file found").
+- SafeTensors files with a corrupt header length or non-JSON header were reported "unrecognised format"; the `.safetensors` extension now routes them to the SafeTensors validator (`ST-001`).
+- JSON configs with a UTF-8 BOM failed to parse; the BOM is stripped.
+- A truncated GGUF download was reported `SUSPICIOUS` (`GGUF-002`); it is now `INCOMPLETE` ("truncated download?").
+- `weightsentinel repo https://huggingface.co/org/name` (URLs, `hf.co/`, `/tree/main`, `.git`) returned `ERROR`; repository ids are normalised.
+- Zero-heavy `.pt` checkpoints could be flagged `SUSPICIOUS` by the zip-ratio heuristic; only > 100 MiB with a ratio > 1000 is suspicious now, lower ratios are `INFO`.
+- Large tokenizer JSON files were flagged partially scanned above 8 MiB; the config cap is now 32 MiB and no `CFG-005` is emitted when the JSON parses.
+
+### Added
+
+- `tests/torture.rs`: 400 deterministic mutants across GGUF, SafeTensors, pickle, ZIP and JSON — no panic, no `ERROR` verdict.
+- Regression tests for every fix above (65 tests total: 48 unit, 14 CLI, 1 mutation fuzz, 2 doctests).
+- `docs/TESTING.md`: automated checks, five-minute manual smoke test, adversarial campaign report, release verification.
+
 ## [0.2.0] - 2026-12-26
 
 ### Added
@@ -36,6 +56,7 @@ and the project adheres to [Semantic Versioning](https://semver.org/).
 - 46 tests: 32 unit, 12 end-to-end CLI, 2 doctests — including a proof that scanning a booby-trapped pickle never runs its payload.
 - CI workflow (Linux, Windows, macOS) and tagged release workflow producing signed-checksum archives.
 
-[Unreleased]: https://github.com/Lem4d/weightsentinel/compare/v0.2.0...HEAD
+[Unreleased]: https://github.com/Lem4d/weightsentinel/compare/v0.2.1...HEAD
+[0.2.1]: https://github.com/Lem4d/weightsentinel/releases/tag/v0.2.1
 [0.2.0]: https://github.com/Lem4d/weightsentinel/releases/tag/v0.2.0
 [0.1.0]: https://github.com/Lem4d/weightsentinel/releases/tag/v0.1.0

@@ -35,7 +35,7 @@ MCP clients can use `weightsentinel mcp` (stdio JSON-RPC; tools `scan_path`, `sc
 ## Working on this repository
 
 ```bash
-cargo test                                # 53 tests: 38 unit, 13 CLI, 2 doctests
+cargo test                                # 65 tests: 48 unit, 14 CLI, 1 mutation fuzz, 2 doctests
 cargo clippy --all-targets -- -D warnings
 cargo fmt --check
 cargo run -- rules

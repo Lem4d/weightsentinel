@@ -211,10 +211,10 @@ fn scan_inner<R: Read + Seek>(
     if file_size < data_end {
         rep.add(Finding::new(
             "GGUF-002",
-            Severity::High,
-            Impact::Suspicious,
+            Severity::Medium,
+            Impact::Incomplete,
             format!(
-                "file is shorter ({file_size} bytes) than its tensor table implies ({data_end} bytes)"
+                "file is shorter ({file_size} bytes) than its tensor table implies ({data_end} bytes): truncated download?"
             ),
         ));
     } else if file_size > expected {
@@ -486,6 +486,21 @@ mod tests {
         ));
         assert_eq!(rep.verdict, crate::verdict::Verdict::Malicious);
         assert!(rep.findings.iter().any(|f| f.rule == "TPL-002"));
+    }
+
+    #[test]
+    fn truncated_data_section_is_incomplete_not_suspicious() {
+        let full = build(None, &[]);
+        let short = &full[..full.len() - 4];
+        let mut c = Cursor::new(short.to_vec());
+        let rep = scan(&mut c, short.len() as u64, short.len() as u64, "short.gguf");
+        assert_eq!(
+            rep.verdict,
+            crate::verdict::Verdict::Incomplete,
+            "{:?}",
+            rep.findings
+        );
+        assert!(rep.findings.iter().any(|f| f.rule == "GGUF-002"));
     }
 
     #[test]

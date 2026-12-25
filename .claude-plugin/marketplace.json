@@ -5,14 +5,14 @@
   },
   "metadata": {
     "description": "Agent skill for scanning open-weight AI models before loading them",
-    "version": "0.2.0"
+    "version": "0.2.1"
   },
   "plugins": [
     {
       "name": "weightsentinel",
       "source": "./",
       "description": "Scan local or Hugging Face AI models for malware, hidden payloads and poisoned chat templates before loading them.",
-      "version": "0.2.0"
+      "version": "0.2.1"
     }
   ]
 }

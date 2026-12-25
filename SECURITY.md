@@ -33,6 +33,6 @@ Out of scope:
 ## Design guarantees relevant to reporters
 
 - No `unsafe` code.
-- All lengths read from files are bounded (strings 64 MiB, arrays 1e9 elements, ZIP entries 100k, pickle 512 MiB, configs 8 MiB).
+- All lengths read from files are bounded (strings 64 MiB, arrays 1e9 elements, ZIP entries 100k, pickle 512 MiB, configs 32 MiB).
 - Pickle files are disassembled by a static opcode interpreter; templates are scanned as text and never rendered.
 - The optional `HF_TOKEN` environment variable is only sent to `huggingface.co`.

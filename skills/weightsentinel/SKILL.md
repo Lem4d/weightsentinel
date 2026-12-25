@@ -5,7 +5,7 @@ license: MIT
 compatibility: Requires the weightsentinel CLI (single static binary; Rust 1.88+ only when built from source).
 metadata:
   author: Lem4d
-  version: "0.2.0"
+  version: "0.2.1"
   repository: https://github.com/Lem4d/weightsentinel
 ---
 

@@ -152,6 +152,19 @@ fn rules_lists_detections() {
 }
 
 #[test]
+fn empty_directory_is_incomplete_exit_3() {
+    let dir = tempfile::tempdir().unwrap();
+    let out = run(&["scan", dir.path().to_str().unwrap(), "--no-color"]);
+    assert_eq!(
+        out.status.code(),
+        Some(3),
+        "stdout: {}",
+        String::from_utf8_lossy(&out.stdout)
+    );
+    assert!(String::from_utf8_lossy(&out.stdout).contains("INCOMPLETE"));
+}
+
+#[test]
 fn unknown_file_is_incomplete_exit_3_and_accept_incomplete_overrides() {
     let dir = tempfile::tempdir().unwrap();
     let f = dir.path().join("blob.dat");

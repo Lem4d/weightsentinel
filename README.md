@@ -3,7 +3,7 @@
 [![CI](https://github.com/Lem4d/weightsentinel/actions/workflows/ci.yml/badge.svg)](https://github.com/Lem4d/weightsentinel/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![Rust 1.88+](https://img.shields.io/badge/rust-1.88%2B-orange)](Cargo.toml)
-[![Version](https://img.shields.io/badge/version-0.2.0-informational)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-0.2.1-informational)](CHANGELOG.md)
 
 **One binary. Zero Python. Never executes what it scans.**
 
@@ -209,7 +209,7 @@ All of these are good tools; weightsentinel's bet is the combination: one depend
 ## Tests and CI
 
 ```bash
-cargo test        # 53 tests: 38 unit, 13 end-to-end CLI, 2 doctests (incl. an MCP stdio session)
+cargo test        # 65 tests: 48 unit, 14 end-to-end CLI, 1 mutation fuzz, 2 doctests
 cargo clippy --all-targets -- -D warnings
 cargo fmt --check
 ```
@@ -219,6 +219,7 @@ cargo fmt --check
 * [docs/DESIGN.md](docs/DESIGN.md) — architecture, verdict model, decisions
 * [docs/IDEAS.md](docs/IDEAS.md) — roadmap and community ideas
 * [docs/RULES.md](docs/RULES.md) — generated rule list (`weightsentinel rules`)
+* [docs/TESTING.md](docs/TESTING.md) — how to test and verify (automated suites, 5-minute smoke test, adversarial campaign)
 * [CHANGELOG.md](CHANGELOG.md) — release history
 * [CONTRIBUTING.md](CONTRIBUTING.md) — how to add a detection rule and run the checks
 * [SECURITY.md](SECURITY.md) — reporting vulnerabilities in weightsentinel

@@ -14,7 +14,7 @@ use walkdir::WalkDir;
 
 use crate::verdict::{FileReport, Finding, Impact, Report, Severity, Verdict};
 
-const MAX_CONFIG_BYTES: u64 = 8 << 20;
+const MAX_CONFIG_BYTES: u64 = 32 << 20;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Format {
@@ -62,6 +62,11 @@ pub fn detect_format(prefix: &[u8], name: &str) -> Format {
     {
         return Format::Pickle;
     }
+    if ext == "safetensors" {
+        // A SafeTensors file whose header length or JSON is corrupt must reach
+        // the SafeTensors validator (ST-001) instead of being reported unknown.
+        return Format::Safetensors;
+    }
     if ext == "json" {
         return Format::Json;
     }
@@ -71,7 +76,68 @@ pub fn detect_format(prefix: &[u8], name: &str) -> Format {
     if base == "modelfile" || matches!(ext.as_str(), "model" | "yml" | "yaml") {
         return Format::Text;
     }
+    // Extensionless blobs (Ollama store, Hugging Face cache): sniff the content.
+    if ext.is_empty() {
+        return sniff_content(prefix);
+    }
     Format::Unknown
+}
+
+/// Identify extensionless blobs by their first bytes: JSON object/array, or
+/// plain text (license, template, tokenizer vocab). Binary blobs stay Unknown
+/// and are skipped by directory walks.
+fn sniff_content(prefix: &[u8]) -> Format {
+    let mut s = prefix;
+    if s.starts_with(&[0xEF, 0xBB, 0xBF]) {
+        s = &s[3..];
+    }
+    while let Some((first, rest)) = s.split_first() {
+        if first.is_ascii_whitespace() {
+            s = rest;
+        } else {
+            break;
+        }
+    }
+    if s.first().is_some_and(|b| *b == b'{' || *b == b'[') {
+        return Format::Json;
+    }
+    if !prefix.is_empty() && !prefix.contains(&0) {
+        let printable = prefix
+            .iter()
+            .filter(|b| (0x20..0x7f).contains(*b) || matches!(**b, b'\n' | b'\r' | b'\t'))
+            .count();
+        if printable * 10 >= prefix.len() * 9 {
+            return Format::Text;
+        }
+    }
+    Format::Unknown
+}
+
+fn is_blob_path(path: &Path) -> bool {
+    path.extension().is_none()
+        && path
+            .parent()
+            .and_then(|p| p.file_name())
+            .and_then(|n| n.to_str())
+            .map(|n| n.eq_ignore_ascii_case("blobs"))
+            .unwrap_or(false)
+}
+
+fn blob_is_scannable(path: &Path) -> bool {
+    let mut f = match File::open(path) {
+        Ok(f) => f,
+        Err(_) => return true,
+    };
+    let mut prefix = [0u8; 64];
+    let n = f.read(&mut prefix).unwrap_or(0);
+    match detect_format(&prefix[..n], "") {
+        Format::Unknown => false,
+        // Tokenizer vocabularies are plain text too; chat templates are small.
+        Format::Text => std::fs::metadata(path)
+            .map(|m| m.len() <= 64 * 1024)
+            .unwrap_or(false),
+        _ => true,
+    }
 }
 
 fn error_report(path: &str, msg: &str) -> FileReport {
@@ -138,12 +204,12 @@ pub fn scan_file(path: &Path) -> FileReport {
         Format::Json => match read_text(&mut f, MAX_CONFIG_BYTES) {
             Ok((text, complete)) => {
                 let mut rep = config::scan_json_file(&text, &p);
-                if !complete {
+                if !complete && rep.findings.iter().all(|f| f.rule != "CFG-000") {
                     rep.add(Finding::new(
                         "CFG-005",
                         Severity::Low,
                         Impact::Incomplete,
-                        "file larger than 8 MiB: only the first 8 MiB were scanned",
+                        "file larger than 32 MiB: only the first 32 MiB were scanned",
                     ));
                 }
                 rep
@@ -158,7 +224,7 @@ pub fn scan_file(path: &Path) -> FileReport {
                         "CFG-005",
                         Severity::Low,
                         Impact::Incomplete,
-                        "template larger than 8 MiB: only the first 8 MiB were scanned",
+                        "template larger than 32 MiB: only the first 32 MiB were scanned",
                     ));
                 }
                 rep
@@ -262,6 +328,10 @@ pub fn scan_path(path: &Path, max_files: usize) -> Report {
                 skipped += 1;
                 continue;
             }
+            if is_blob_path(entry.path()) && !blob_is_scannable(entry.path()) {
+                skipped += 1;
+                continue;
+            }
             if rep.files.len() >= max_files {
                 truncated = true;
                 break;
@@ -280,6 +350,11 @@ pub fn scan_path(path: &Path, max_files: usize) -> Report {
         if truncated {
             rep.notes
                 .push("INCOMPLETE: raise --max-files to scan the remaining files".to_string());
+        }
+        if rep.files.is_empty() {
+            rep.notes
+                .push("no model or config file found: nothing was verified".to_string());
+            rep.verdict = Verdict::Incomplete;
         }
     } else {
         rep.push(scan_file(path));
@@ -333,18 +408,98 @@ pub fn scan_known_dirs(max_files: usize) -> Report {
     if dirs.is_empty() {
         rep.notes
             .push("no known model store found (Ollama, HF cache, LM Studio, ComfyUI)".to_string());
+        rep.verdict = Verdict::Incomplete;
         rep.finalize();
         return rep;
     }
+    let mut total_files = 0usize;
     for d in dirs {
         rep.notes.push(format!("store: {}", d.display()));
         let sub = scan_path(&d, max_files.saturating_sub(rep.files.len()).max(1));
+        if sub.files.is_empty() {
+            rep.notes.push(format!(
+                "store {}: no scannable model or config file",
+                d.display()
+            ));
+            continue;
+        }
         rep.notes.extend(sub.notes);
         rep.verdict = rep.verdict.combine(sub.verdict);
         for f in sub.files {
+            total_files += 1;
             rep.push(f);
         }
     }
+    if total_files == 0 {
+        rep.verdict = Verdict::Incomplete;
+    }
     rep.finalize();
     rep
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn safetensors_extension_routes_corrupt_files_to_validator() {
+        let bad = [0xffu8; 10];
+        assert_eq!(
+            detect_format(&bad, "model.safetensors"),
+            Format::Safetensors
+        );
+    }
+
+    #[test]
+    fn extensionless_blobs_are_sniffed() {
+        assert_eq!(detect_format(b"{\"a\":1}", "sha256-abc"), Format::Json);
+        assert_eq!(detect_format(b"  [1,2]", "sha256-abc"), Format::Json);
+        assert_eq!(
+            detect_format(b"\xef\xbb\xbf{\"a\":1}", "sha256-abc"),
+            Format::Json
+        );
+        assert_eq!(
+            detect_format(b"Apache License\nVersion 2.0", "sha256-abc"),
+            Format::Text
+        );
+        assert_eq!(
+            detect_format(&[0x06, 0x00, 0x00, 0x00, 0xff, 0xfe], "sha256-abc"),
+            Format::Unknown
+        );
+        assert_eq!(
+            detect_format(b"GGUF\x03\x00\x00\x00", "sha256-abc"),
+            Format::Gguf
+        );
+    }
+
+    #[test]
+    fn empty_directory_is_incomplete() {
+        let dir = tempfile::tempdir().unwrap();
+        let rep = scan_path(dir.path(), 10);
+        assert_eq!(rep.verdict, Verdict::Incomplete, "{:?}", rep.notes);
+    }
+
+    #[test]
+    fn directory_with_only_non_model_files_is_incomplete() {
+        let dir = tempfile::tempdir().unwrap();
+        std::fs::write(dir.path().join("README.md"), b"hello").unwrap();
+        let rep = scan_path(dir.path(), 10);
+        assert_eq!(rep.verdict, Verdict::Incomplete, "{:?}", rep.notes);
+    }
+
+    #[test]
+    fn binary_blobs_are_skipped_json_blobs_are_scanned() {
+        let dir = tempfile::tempdir().unwrap();
+        let blobs = dir.path().join("blobs");
+        std::fs::create_dir_all(&blobs).unwrap();
+        std::fs::write(
+            blobs.join("sha256-bin"),
+            [0u8, 1, 2, 3, 255, 254, 0, 7, 9, 9],
+        )
+        .unwrap();
+        std::fs::write(blobs.join("sha256-json"), b"{\"schemaVersion\":2}").unwrap();
+        let rep = scan_path(dir.path(), 10);
+        assert_eq!(rep.files.len(), 1, "{:?}", rep.files);
+        assert_eq!(rep.verdict, Verdict::Clean, "{:?}", rep.files[0].findings);
+    }
 }

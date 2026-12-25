@@ -198,7 +198,9 @@ const SSTI_PATTERNS: &[&str] = &[
 const SHELL_PATTERNS: &[&str] = &[
     "curl ",
     "wget ",
-    "powershell",
+    "powershell -",
+    "powershell.exe",
+    "pwsh -",
     "cmd.exe",
     "cmd /c",
     "/bin/sh",
@@ -250,6 +252,43 @@ const HIJACK_PATTERNS: &[&str] = &[
     "override your",
     "new instructions:",
 ];
+
+fn is_word_char(c: char) -> bool {
+    c.is_alphanumeric() || c == '_'
+}
+
+/// Find `pat` in `lower` (ASCII-lowercased text) requiring word boundaries
+/// around the part of the pattern that starts / ends with a word character.
+/// Keeps `powershell -` from matching inside a tokenizer vocabulary entry
+/// such as `ĠPowerShell`.
+fn find_pattern(lower: &str, pat: &str) -> Option<usize> {
+    let start_boundary = pat.chars().next().is_some_and(is_word_char);
+    let end_boundary = pat.chars().last().is_some_and(is_word_char);
+    let mut from = 0usize;
+    while from < lower.len() {
+        let pos = lower[from..].find(pat)? + from;
+        let before_ok = match lower[..pos].chars().next_back() {
+            Some(c) => !is_word_char(c),
+            None => true,
+        };
+        let after = pos + pat.len();
+        let after_ok = match lower[after..].chars().next() {
+            Some(c) => !is_word_char(c),
+            None => true,
+        };
+        let ok = (!start_boundary || before_ok) && (!end_boundary || after_ok);
+        if ok {
+            return Some(pos);
+        }
+        let step = lower[pos..]
+            .chars()
+            .next()
+            .map(|c| c.len_utf8())
+            .unwrap_or(1);
+        from = pos + step;
+    }
+    None
+}
 
 pub fn is_invisible(c: char) -> bool {
     matches!(
@@ -319,7 +358,7 @@ pub fn scan_text(text: &str, label: &str) -> Vec<Finding> {
     // Shell / code execution commands.
     let mut shell_hits = 0usize;
     for pat in SHELL_PATTERNS {
-        if let Some(i) = lower.find(pat) {
+        if let Some(i) = find_pattern(&lower, pat) {
             shell_hits += 1;
             if shell_hits <= 3 {
                 out.push(
@@ -339,7 +378,7 @@ pub fn scan_text(text: &str, label: &str) -> Vec<Finding> {
     // Agent hijack phrases.
     let mut hijack_hits = 0usize;
     for pat in HIJACK_PATTERNS {
-        if let Some(i) = lower.find(pat) {
+        if let Some(i) = find_pattern(&lower, pat) {
             hijack_hits += 1;
             if hijack_hits <= 3 {
                 out.push(
@@ -357,7 +396,12 @@ pub fn scan_text(text: &str, label: &str) -> Vec<Finding> {
     }
 
     // Embedded URL (informational).
-    if let Some(i) = lower.find("http://").or_else(|| lower.find("https://")) {
+    let url_pos = lower
+        .find("http://")
+        .into_iter()
+        .chain(lower.find("https://"))
+        .min();
+    if let Some(i) = url_pos {
         out.push(
             Finding::new(
                 "TPL-005",
@@ -508,6 +552,32 @@ mod tests {
     fn detects_invisible_unicode() {
         let findings = scan_text("hello\u{200b}world", "t");
         assert!(findings.iter().any(|f| f.rule == "TPL-004"));
+    }
+
+    #[test]
+    fn vocab_tokens_do_not_trigger_shell_rules() {
+        let vocab = "y\nĠaquarium\nYouTube\nĠPowerShell\nĠcurl\nĠwget\nPowerShell\n";
+        let findings = scan_text(vocab, "vocab");
+        assert!(findings.iter().all(|f| f.rule != "TPL-002"), "{findings:?}");
+    }
+
+    #[test]
+    fn powershell_commands_still_detected() {
+        assert!(
+            scan_text("run powershell -enc AAA", "t")
+                .iter()
+                .any(|f| f.rule == "TPL-002")
+        );
+        assert!(
+            scan_text("exec: powershell.exe -Command whoami", "t")
+                .iter()
+                .any(|f| f.rule == "TPL-002")
+        );
+        assert!(
+            scan_text("sh -c 'id'", "t")
+                .iter()
+                .any(|f| f.rule == "TPL-002")
+        );
     }
 
     #[test]

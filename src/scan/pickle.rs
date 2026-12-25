@@ -612,13 +612,25 @@ pub fn scan_zip<R: Read + std::io::Seek>(reader: R, file_size: u64, path: &str) 
         let csize = file.compressed_size();
         total_uncompressed = total_uncompressed.saturating_add(size);
         total_compressed = total_compressed.saturating_add(csize);
-        if size > (10 << 20) && csize > 0 && size / csize > 100 {
-            rep.add(Finding::new(
-                "ZIP-003",
-                Severity::High,
-                Impact::Suspicious,
-                format!("suspicious compression ratio on `{name}`: {size} bytes from {csize}"),
-            ));
+        // Real checkpoints often contain large zero regions that compress well;
+        // only extreme ratios on large entries are treated as a bomb indicator.
+        if size > (10 << 20) && csize > 0 {
+            let ratio = size / csize.max(1);
+            if size > (100 << 20) && ratio > 1000 {
+                rep.add(Finding::new(
+                    "ZIP-003",
+                    Severity::High,
+                    Impact::Suspicious,
+                    format!("zip-bomb ratio on `{name}`: {size} bytes from {csize}"),
+                ));
+            } else if ratio > 100 {
+                rep.add(Finding::new(
+                    "ZIP-003",
+                    Severity::Low,
+                    Impact::Info,
+                    format!("high compression ratio on `{name}`: {size} bytes from {csize}"),
+                ));
+            }
         }
         if name.ends_with(".pkl") || name.ends_with(".pickle") || name == "data.pkl" {
             pkl_entries.push((i, name));

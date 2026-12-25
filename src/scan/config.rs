@@ -20,6 +20,8 @@ const CODE_NODES: &[&str] = &[
 
 pub fn scan_json_file(text: &str, path: &str) -> FileReport {
     let mut rep = FileReport::new(path, "json", Some(text.len() as u64));
+    // Strip a UTF-8 BOM: Python on Windows and many editors write one.
+    let text = text.strip_prefix('\u{feff}').unwrap_or(text);
     let v: Value = match serde_json::from_str(text) {
         Ok(v) => v,
         Err(e) => {
@@ -182,6 +184,13 @@ mod tests {
             "tokenizer_config.json",
         );
         assert_eq!(rep.verdict, Verdict::Clean, "{:?}", rep.findings);
+    }
+
+    #[test]
+    fn accepts_utf8_bom() {
+        let rep = scan_json_file("\u{feff}{\"auto_map\":{\"X\":\"y\"}}", "config.json");
+        assert_eq!(rep.verdict, Verdict::Suspicious, "{:?}", rep.findings);
+        assert!(rep.findings.iter().any(|f| f.rule == "CFG-001"));
     }
 
     #[test]

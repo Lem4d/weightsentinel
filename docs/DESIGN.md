@@ -14,7 +14,7 @@ Non-goals: proving a model benign, detecting weight-level backdoors, or replacin
 
 * **Never execute the artifact.** No pickle import, no template rendering, no model loading.
 * **One static binary.** Rust, no Python runtime, no network dependency at scan time except the `repo` subcommand.
-* **Bounded work.** Every length read from a file is capped (strings 64 MiB, arrays 1e9 elements, ZIP entries 100k, pickle 512 MiB, config 8 MiB) so a hostile header cannot allocate unbounded memory.
+* **Bounded work.** Every length read from a file is capped (strings 64 MiB, arrays 1e9 elements, ZIP entries 100k, pickle 512 MiB, config 32 MiB) so a hostile header cannot allocate unbounded memory.
 * **Fail closed.** Anything not checked yields `INCOMPLETE` (exit 3), never `CLEAN`.
 
 ## Threat model
@@ -123,6 +123,9 @@ Additive from 50 (see README table). Signals are emitted with their weight so th
 
 ## Testing
 
-* 38 unit tests: synthetic GGUF builder (clean, trailing MZ, template shell, truncated remote prefix, full prefix), SafeTensors builder (clean, overlap, trailing, metadata), pickle byte streams (proto 2 `posix.system`, proto 4 `STACK_GLOBAL nt.system`, benign dict, torch-like `collections.OrderedDict`, truncated), ZIP with malicious `data.pkl`, zip-slip, config `auto_map` / poisoned template list / ComfyUI eval node, reputation scoring, lock/verify tamper, MCP request handling (`initialize`, notifications, `tools/list`, unknown method, `tools/call` scan and argument error).
-* 13 end-to-end CLI tests running the compiled binary: exit codes 0/1/2/3, JSON and SARIF parsing, directory aggregation, lock → verify → tamper, `--accept-incomplete`, `rules`, ZIP checkpoint scan, a proof that scanning a pickle that would write a marker file never creates it, and a full MCP stdio session.
+* 48 unit tests: synthetic GGUF builder (clean, trailing MZ, template shell, legit Qwen template, truncated data section, truncated remote prefix, full prefix), SafeTensors builder (clean, overlap, trailing, metadata), pickle byte streams (proto 2 `posix.system`, proto 4 `STACK_GLOBAL nt.system`, benign dict, torch-like `collections.OrderedDict`, truncated), ZIP with malicious `data.pkl`, zip-slip, config `auto_map` / poisoned template list / UTF-8 BOM / ComfyUI eval node, format sniffing of extensionless blobs, reputation scoring, lock/verify tamper, MCP request handling (`initialize`, notifications, `tools/list`, unknown method, `tools/call` scan and argument error).
+* 14 end-to-end CLI tests running the compiled binary: exit codes 0/1/2/3, JSON and SARIF parsing, directory aggregation, empty directory → INCOMPLETE, lock → verify → tamper, `--accept-incomplete`, `rules`, ZIP checkpoint scan, a proof that scanning a pickle that would write a marker file never creates it, and a full MCP stdio session.
 * 2 doctests on the library entry points (`scan_path`, `scan_repo`).
+* `tests/torture.rs`: 400 deterministic mutants (80 per format × GGUF, SafeTensors, pickle, ZIP, JSON) — no panic, no `ERROR` verdict, outcomes spread across the four regular verdicts.
+
+The adversarial campaign that drove 0.2.1 (71 hand-built edge cases, 2,400 mutants, MCP fuzz) and every bug it surfaced are documented in [`TESTING.md`](TESTING.md).

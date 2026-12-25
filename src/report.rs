@@ -175,8 +175,8 @@ pub const RULES: &[(&str, &str, &str)] = &[
     ("GGUF-001", "medium", "Malformed or unexpected GGUF header"),
     (
         "GGUF-002",
-        "high",
-        "Tensor table inconsistent with file size",
+        "medium",
+        "File shorter than its tensor table implies (truncated download?)",
     ),
     (
         "GGUF-003",
@@ -287,7 +287,7 @@ pub const RULES: &[(&str, &str, &str)] = &[
     (
         "CFG-005",
         "incomplete",
-        "Config larger than 8 MiB, partially scanned",
+        "Config larger than 32 MiB, partially scanned",
     ),
     ("HF-000", "incomplete", "Hugging Face range request failed"),
     (

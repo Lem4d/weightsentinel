@@ -603,8 +603,35 @@ impl Default for RepoOptions {
     }
 }
 
+/// Accept `org/name`, `https://huggingface.co/org/name`, `hf.co/org/name`,
+/// `org/name/tree/main`, or `org/name.git` and return `org/name`.
+pub fn normalize_repo(input: &str) -> String {
+    let mut s = input.trim();
+    for prefix in [
+        "https://",
+        "http://",
+        "www.",
+        "huggingface.co/",
+        "hf.co/",
+        "models/",
+    ] {
+        s = s.strip_prefix(prefix).unwrap_or(s);
+    }
+    s = s.trim_end_matches('/');
+    let mut parts = s.split('/').filter(|p| !p.is_empty());
+    let owner = parts.next().unwrap_or("");
+    let name = parts.next().unwrap_or("");
+    let joined = if name.is_empty() {
+        owner.to_string()
+    } else {
+        format!("{owner}/{name}")
+    };
+    joined.strip_suffix(".git").unwrap_or(&joined).to_string()
+}
+
 pub fn scan_repo(repo: &str, opts: &RepoOptions) -> Report {
-    let repo = repo.trim().trim_end_matches('/');
+    let repo = normalize_repo(repo);
+    let repo = repo.as_str();
     let client = HfClient::new();
     let mut rep = Report::new(format!("hf:{repo}"));
 
@@ -791,6 +818,18 @@ mod tests {
             "cardData": {"base_model": ["org/Base-Model"]},
             "siblings": [{"rfilename": "model-Q4.gguf"}, {"rfilename": "README.md"}]
         }))
+    }
+
+    #[test]
+    fn normalizes_repo_inputs() {
+        assert_eq!(normalize_repo("org/model"), "org/model");
+        assert_eq!(
+            normalize_repo("https://huggingface.co/org/model/"),
+            "org/model"
+        );
+        assert_eq!(normalize_repo("hf.co/org/model/tree/main"), "org/model");
+        assert_eq!(normalize_repo("models/org/model.git"), "org/model");
+        assert_eq!(normalize_repo("  org/model  "), "org/model");
     }
 
     #[test]

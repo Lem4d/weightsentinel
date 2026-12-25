@@ -1,6 +1,6 @@
 # weightsentinel CLI reference
 
-Binary: `weightsentinel` (single static executable, v0.2.0, MIT).
+Binary: `weightsentinel` (single static executable, v0.2.1, MIT).
 Exit codes: `0` CLEAN · `1` ERROR · `2` SUSPICIOUS or MALICIOUS · `3` INCOMPLETE.
 
 ## Global flags
@@ -80,7 +80,7 @@ Example client configuration:
 ```json
 {
   "tool": "weightsentinel",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "target": "./models",
   "verdict": "clean",
   "notes": ["2 file(s) scanned, 0 non-model file(s) skipped"],

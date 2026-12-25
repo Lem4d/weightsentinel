@@ -1,12 +1,12 @@
 # Detection rules
 
-Generated with `weightsentinel rules` (v0.2.0).
+Generated with `weightsentinel rules` (v0.2.1).
 
 ```
 Rule ID     Severity    Title
 GGUF-000    incomplete  GGUF header could not be fully read
 GGUF-001    medium      Malformed or unexpected GGUF header
-GGUF-002    high        Tensor table inconsistent with file size
+GGUF-002    medium      File shorter than its tensor table implies (truncated download?)
 GGUF-003    critical    Data hidden after the last tensor (trailing payload)
 GGUF-004    info        Scan incomplete: weights not verified (remote) or unknown type
 GGUF-005    medium      Unusual GGUF alignment
@@ -37,7 +37,7 @@ CFG-001     high        auto_map declared (repository code execution)
 CFG-002     high        trust_remote_code enabled
 CFG-003     high        custom_pipelines declared (repository code execution)
 CFG-004     high        Workflow node with code-execution semantics
-CFG-005     incomplete  Config larger than 8 MiB, partially scanned
+CFG-005     incomplete  Config larger than 32 MiB, partially scanned
 HF-000      incomplete  Hugging Face range request failed
 HF-004      medium      Pickle-serialised weight files present in repository
 LOCK-002    high        File changed since it was locked (size or sha256 mismatch)
