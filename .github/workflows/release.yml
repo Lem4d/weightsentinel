@@ -4,6 +4,9 @@ on:
   push:
     tags:
       - "v*"
+  # Dry run from the Actions tab: builds and packages every target, skips the
+  # GitHub release (only tag pushes publish it).
+  workflow_dispatch:
 
 permissions:
   contents: write
@@ -61,6 +64,7 @@ jobs:
 
   release:
     needs: build
+    if: startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-latest
     steps:
       - uses: actions/download-artifact@v8

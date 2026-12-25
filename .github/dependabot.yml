@@ -8,6 +8,10 @@ updates:
     groups:
       rust-deps:
         patterns: ["*"]
+    ignore:
+      # ureq 3.x changes the client API; migrate deliberately, not by bot.
+      - dependency-name: ureq
+        update-types: ["version-update:semver-major"]
   - package-ecosystem: github-actions
     directory: /
     schedule:
