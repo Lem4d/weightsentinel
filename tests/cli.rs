@@ -261,3 +261,50 @@ fn cli_scans_pytorch_zip_and_reports_inner_pickle() {
     assert!(s.contains("PKL-001"), "{s}");
     assert!(s.contains("archive/data.pkl"), "{s}");
 }
+
+#[test]
+fn mcp_stdio_server_speaks_jsonrpc() {
+    use std::io::Write;
+    use std::process::Stdio;
+
+    let dir = tempfile::tempdir().unwrap();
+    let f = dir.path().join("evil.pkl");
+    fs::write(&f, malicious_pickle()).unwrap();
+
+    let mut child = Command::new(bin())
+        .arg("mcp")
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .spawn()
+        .expect("spawn weightsentinel mcp");
+    {
+        let stdin = child.stdin.as_mut().unwrap();
+        let requests = [
+            serde_json::json!({"jsonrpc":"2.0","id":1,"method":"initialize","params":{}}),
+            serde_json::json!({"jsonrpc":"2.0","method":"notifications/initialized"}),
+            serde_json::json!({"jsonrpc":"2.0","id":2,"method":"tools/list"}),
+            serde_json::json!({
+                "jsonrpc":"2.0","id":3,"method":"tools/call",
+                "params": {"name":"scan_path","arguments":{"path": f.to_str().unwrap()}}
+            }),
+        ];
+        for req in &requests {
+            writeln!(stdin, "{req}").unwrap();
+        }
+    }
+    drop(child.stdin.take());
+    let out = child.wait_with_output().unwrap();
+    assert!(out.status.success());
+
+    let lines: Vec<serde_json::Value> = String::from_utf8_lossy(&out.stdout)
+        .lines()
+        .map(|l| serde_json::from_str(l).expect("each stdout line must be JSON-RPC"))
+        .collect();
+    assert_eq!(lines.len(), 3, "notifications must not produce a response");
+    assert_eq!(lines[0]["result"]["serverInfo"]["name"], "weightsentinel");
+    assert_eq!(lines[1]["result"]["tools"].as_array().unwrap().len(), 4);
+    let text = lines[2]["result"]["content"][0]["text"].as_str().unwrap();
+    let v: serde_json::Value = serde_json::from_str(text).unwrap();
+    assert_eq!(v["verdict"], "malicious");
+    assert_eq!(v["files"][0]["findings"][0]["rule"], "PKL-001");
+}

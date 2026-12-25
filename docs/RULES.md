@@ -1,6 +1,6 @@
 # Detection rules
 
-Generated with `weightsentinel rules` (v0.1.0).
+Generated with `weightsentinel rules` (v0.2.0).
 
 ```
 Rule ID     Severity    Title

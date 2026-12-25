@@ -1,0 +1,11 @@
+{
+  "name": "weightsentinel",
+  "description": "Scan local or Hugging Face AI models for malware, hidden payloads and poisoned chat templates before loading them (GGUF, SafeTensors, pickle/PyTorch, ZIP, configs, Jinja templates).",
+  "version": "0.2.0",
+  "author": {
+    "name": "Lem4d"
+  },
+  "repository": "https://github.com/Lem4d/weightsentinel",
+  "license": "MIT",
+  "keywords": ["security", "llm", "gguf", "safetensors", "pickle", "huggingface", "malware", "mcp"]
+}

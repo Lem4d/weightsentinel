@@ -49,6 +49,7 @@
 //! * [`hf`] — Hugging Face client, HTTP Range header scan, publisher reputation
 //! * [`rules`] — dangerous callable table, template/text heuristics, payload signatures
 //! * [`lockfile`] — SHA-256 lock / verify to detect post-scan swaps
+//! * [`mcp`] — Model Context Protocol server over stdio for AI agents
 //! * [`report`] — text (ANSI), JSON and SARIF 2.1.0 renderers, rule catalogue
 //! * [`verdict`] — [`verdict::Finding`], [`verdict::FileReport`], [`verdict::Report`]
 //!
@@ -63,6 +64,7 @@
 
 pub mod hf;
 pub mod lockfile;
+pub mod mcp;
 pub mod report;
 pub mod rules;
 pub mod scan;

@@ -49,6 +49,7 @@ src/
   report.rs      text (ANSI), JSON, SARIF 2.1.0 rendering + RULES table
   lockfile.rs    sha256 lock/verify
   hf.rs          Hugging Face API client, ModelMeta/UserMeta, reputation, Range scan
+  mcp.rs         Model Context Protocol server over stdio (JSON-RPC 2.0, four tools)
   scan/
     mod.rs       magic-byte format detection, file/dir walk, known local stores
     gguf.rs      GGUF parser + template + trailing-data check
@@ -104,6 +105,10 @@ Additive from 50 (see README table). Signals are emitted with their weight so th
 
 `lock` scans paths, then streams SHA-256 (4 MiB buffer) for every artifact and writes `{path, size, sha256, format, verdict}` sorted by path. `verify` re-hashes and reports `LOCK-002` (changed), `LOCK-003` (missing), `LOCK-004` (unreadable). Paths are stored relative to the working directory when possible.
 
+### MCP server (`mcp.rs`)
+
+`weightsentinel mcp` reads newline-delimited JSON-RPC 2.0 on stdin and writes one JSON line per request on stdout. Notifications (no `id`) produce no output. Supported methods: `initialize` (protocol `2025-06-18`, tool capability, server instructions), `ping`, `tools/list`, `tools/call`; unknown methods return `-32601`. Tools: `scan_path` (local scan, JSON or text report), `scan_repo` (Range pre-flight + reputation), `verify_lock`, `list_rules`. Tool-level failures (missing argument, unreadable lockfile) are returned as `isError: true` content, not JSON-RPC errors. The server holds no state beyond stdout and opens no socket.
+
 ## Key decisions
 
 | Decision | Why |
@@ -118,6 +123,6 @@ Additive from 50 (see README table). Signals are emitted with their weight so th
 
 ## Testing
 
-* 32 unit tests: synthetic GGUF builder (clean, trailing MZ, template shell, truncated remote prefix, full prefix), SafeTensors builder (clean, overlap, trailing, metadata), pickle byte streams (proto 2 `posix.system`, proto 4 `STACK_GLOBAL nt.system`, benign dict, torch-like `collections.OrderedDict`, truncated), ZIP with malicious `data.pkl`, zip-slip, config `auto_map` / poisoned template list / ComfyUI eval node, reputation scoring, lock/verify tamper.
-* 12 end-to-end CLI tests running the compiled binary: exit codes 0/1/2/3, JSON and SARIF parsing, directory aggregation, lock → verify → tamper, `--accept-incomplete`, `rules`, ZIP checkpoint scan, and a proof that scanning a pickle that would write a marker file never creates it.
+* 38 unit tests: synthetic GGUF builder (clean, trailing MZ, template shell, truncated remote prefix, full prefix), SafeTensors builder (clean, overlap, trailing, metadata), pickle byte streams (proto 2 `posix.system`, proto 4 `STACK_GLOBAL nt.system`, benign dict, torch-like `collections.OrderedDict`, truncated), ZIP with malicious `data.pkl`, zip-slip, config `auto_map` / poisoned template list / ComfyUI eval node, reputation scoring, lock/verify tamper, MCP request handling (`initialize`, notifications, `tools/list`, unknown method, `tools/call` scan and argument error).
+* 13 end-to-end CLI tests running the compiled binary: exit codes 0/1/2/3, JSON and SARIF parsing, directory aggregation, lock → verify → tamper, `--accept-incomplete`, `rules`, ZIP checkpoint scan, a proof that scanning a pickle that would write a marker file never creates it, and a full MCP stdio session.
 * 2 doctests on the library entry points (`scan_path`, `scan_repo`).

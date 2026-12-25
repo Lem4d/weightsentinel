@@ -84,6 +84,8 @@ enum Commands {
     },
     /// List detection rules
     Rules,
+    /// Run a Model Context Protocol (MCP) server over stdio for AI agents
+    Mcp,
 }
 
 fn merge_into(rep: &mut Report, sub: Report) {
@@ -124,13 +126,17 @@ fn main() -> ExitCode {
         && std::io::stdout().is_terminal()
         && cli.format == Format::Text;
 
+    if let Commands::Mcp = cli.command {
+        return ExitCode::from(weightsentinel::mcp::serve() as u8);
+    }
+
     if let Commands::Rules = cli.command {
         print!("{}", report::render_rules());
         return ExitCode::SUCCESS;
     }
 
     let rep: Report = match cli.command {
-        Commands::Rules => unreachable!(),
+        Commands::Rules | Commands::Mcp => unreachable!(),
         Commands::Scan { paths, max_files } => {
             if paths.is_empty() {
                 eprintln!("weightsentinel scan: at least one path is required");

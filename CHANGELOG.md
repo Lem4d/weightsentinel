@@ -6,6 +6,16 @@ and the project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-26
+
+### Added
+
+- `weightsentinel mcp`: Model Context Protocol server over stdio (newline-delimited JSON-RPC 2.0; `initialize`, `ping`, `tools/list`, `tools/call`) exposing `scan_path`, `scan_repo`, `verify_lock` and `list_rules`.
+- Portable Agent Skill in `skills/weightsentinel/`: `SKILL.md`, `references/commands.md`, `references/triage.md`, `references/rules.md`, plus release installers `scripts/install.sh` and `scripts/install.ps1` (SHA-256 verified).
+- `AGENTS.md` and `GEMINI.md` at the repository root for coding agents.
+- Claude Code plugin manifests: `.claude-plugin/plugin.json` and `.claude-plugin/marketplace.json` (`/plugin marketplace add Lem4d/weightsentinel`).
+- 7 new tests: 6 MCP unit tests and one end-to-end MCP stdio session in the CLI suite (53 tests total: 38 unit, 13 CLI, 2 doctests).
+
 ## [0.1.0] - 2026-12-25
 
 ### Added
@@ -26,5 +36,6 @@ and the project adheres to [Semantic Versioning](https://semver.org/).
 - 46 tests: 32 unit, 12 end-to-end CLI, 2 doctests — including a proof that scanning a booby-trapped pickle never runs its payload.
 - CI workflow (Linux, Windows, macOS) and tagged release workflow producing signed-checksum archives.
 
-[Unreleased]: https://github.com/Lem4d/weightsentinel/compare/v0.1.0...HEAD
+[Unreleased]: https://github.com/Lem4d/weightsentinel/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/Lem4d/weightsentinel/releases/tag/v0.2.0
 [0.1.0]: https://github.com/Lem4d/weightsentinel/releases/tag/v0.1.0

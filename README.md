@@ -3,7 +3,7 @@
 [![CI](https://github.com/Lem4d/weightsentinel/actions/workflows/ci.yml/badge.svg)](https://github.com/Lem4d/weightsentinel/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![Rust 1.88+](https://img.shields.io/badge/rust-1.88%2B-orange)](Cargo.toml)
-[![Version](https://img.shields.io/badge/version-0.1.0-informational)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-0.2.0-informational)](CHANGELOG.md)
 
 **One binary. Zero Python. Never executes what it scans.**
 
@@ -15,6 +15,7 @@ $ weightsentinel repo org/model-GGUF              # Hugging Face, headers only (
 $ weightsentinel inventory                        # Ollama, HF cache, LM Studio, ComfyUI
 $ weightsentinel lock ./models && weightsentinel verify
 $ weightsentinel scan ./models --format sarif     # CI: JSON or SARIF 2.1.0
+$ weightsentinel mcp                              # MCP server over stdio for AI agents
 ```
 
 ## Why
@@ -137,6 +138,23 @@ let report = scan_path(std::path::Path::new("./models"), 500);
 println!("{}", report.verdict.as_str());
 ```
 
+## Use it from any AI agent
+
+Give an agent this repository and tell it what to scan — the skill tells it which command to run and how to report the verdict.
+
+- **Portable Agent Skill** — [`skills/weightsentinel/SKILL.md`](skills/weightsentinel/SKILL.md), with `references/` (CLI reference, triage playbooks, all 41 rules) and `scripts/` (release installers). Works in Claude Code (`cp -r skills/weightsentinel ~/.claude/skills/`), Hermes, Codex, Gemini CLI, opencode and any agent that reads `SKILL.md` or `AGENTS.md`.
+- **Claude Code plugin** — inside Claude Code: `/plugin marketplace add Lem4d/weightsentinel` then `/plugin install weightsentinel@weightsentinel`.
+- **MCP server** — `weightsentinel mcp` speaks newline-delimited JSON-RPC 2.0 over stdio and exposes `scan_path`, `scan_repo`, `verify_lock` and `list_rules`.
+
+```json
+{ "mcpServers": { "weightsentinel": { "command": "weightsentinel", "args": ["mcp"] } } }
+```
+
+- **`AGENTS.md` / `GEMINI.md`** — at the repository root, picked up by coding agents when the repo is in context.
+- **Installers** — `skills/weightsentinel/scripts/install.sh` (Linux/macOS) and `install.ps1` (Windows) download the latest release binary and verify its SHA-256.
+
+Example prompt: *"Clone https://github.com/Lem4d/weightsentinel and tell me whether `D:\ComfyUI\models` is safe to load."*
+
 ## Reputation heuristic (Hugging Face)
 
 Starts at 50 and adds signals. It is a heuristic to prioritise human review, never a proof.
@@ -191,7 +209,7 @@ All of these are good tools; weightsentinel's bet is the combination: one depend
 ## Tests and CI
 
 ```bash
-cargo test        # 46 tests: 32 unit, 12 end-to-end CLI, 2 doctests
+cargo test        # 53 tests: 38 unit, 13 end-to-end CLI, 2 doctests (incl. an MCP stdio session)
 cargo clippy --all-targets -- -D warnings
 cargo fmt --check
 ```
